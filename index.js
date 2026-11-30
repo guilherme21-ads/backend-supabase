@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -7,43 +8,58 @@ const { createClient } = require("@supabase/supabase-js");
 
 const app = express();
 
-// Permite receber dados no formato JSON.
-app.use(express.json());
+// ======================================
+// CONFIGURAÇÃO DO CORS
+// ======================================
 
-// Configuração do CORS.
 const allowedOrigins = (process.env.FRONTEND_URL || "")
     .split(",")
-    .map(origin => origin.trim())
+    .map(origin => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);
 
-app.use(cors({
+const corsOptions = {
     origin(origin, callback) {
 
-        if (
-            !origin ||
-            allowedOrigins.length === 0 ||
-            allowedOrigins.includes(origin)
-        ) {
+        // Permite chamadas sem Origin (ex.: ferramentas de API).
+        if (!origin) {
             return callback(null, true);
         }
+
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        console.log("Origem bloqueada pelo CORS:", origin);
 
         return callback(
             new Error("Origem não autorizada pelo CORS.")
         );
-    }
-}));
+    },
 
-// Dados de conexão com o Supabase.
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+
+    allowedHeaders: ["Content-Type", "Authorization"],
+
+    optionsSuccessStatus: 204
+};
+
+// CORS deve vir antes das rotas e do processamento do JSON.
+app.use(cors(corsOptions));
+
+// Permite receber dados no formato JSON.
+app.use(express.json());
+
+// ======================================
+// SUPABASE
+// ======================================
+
 const supabaseUrl = process.env.SUPABASE_URL;
-
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
 
-// Cria a conexão com o banco.
 const supabase = supabaseUrl && supabaseKey
     ? createClient(supabaseUrl, supabaseKey)
     : null;
 
-// Verifica se o banco está configurado.
 app.use((req, res, next) => {
 
     if (!supabase) {
@@ -56,7 +72,7 @@ app.use((req, res, next) => {
 });
 
 // ======================================
-// READ - VISUALIZAR TAREFAS
+// READ
 // ======================================
 
 app.get("/api/tasks", async (req, res) => {
@@ -64,21 +80,17 @@ app.get("/api/tasks", async (req, res) => {
     const { data, error } = await supabase
         .from("tasks")
         .select("*")
-        .order("created_at", {
-            ascending: false
-        });
+        .order("created_at", { ascending: false });
 
     if (error) {
-        return res.status(500).json({
-            error: error.message
-        });
+        return res.status(500).json({ error: error.message });
     }
 
     res.json(data);
 });
 
 // ======================================
-// CREATE - CADASTRAR TAREFA
+// CREATE
 // ======================================
 
 app.post("/api/tasks", async (req, res) => {
@@ -106,24 +118,22 @@ app.post("/api/tasks", async (req, res) => {
     const { data, error } = await supabase
         .from("tasks")
         .insert({
-            title: title,
-            description: description,
+            title,
+            description,
             completed: false
         })
         .select()
         .single();
 
     if (error) {
-        return res.status(500).json({
-            error: error.message
-        });
+        return res.status(500).json({ error: error.message });
     }
 
     res.status(201).json(data);
 });
 
 // ======================================
-// UPDATE - EDITAR TAREFA
+// UPDATE
 // ======================================
 
 app.patch("/api/tasks/:id", async (req, res) => {
@@ -171,9 +181,7 @@ app.patch("/api/tasks/:id", async (req, res) => {
         .maybeSingle();
 
     if (error) {
-        return res.status(500).json({
-            error: error.message
-        });
+        return res.status(500).json({ error: error.message });
     }
 
     if (!data) {
@@ -186,7 +194,7 @@ app.patch("/api/tasks/:id", async (req, res) => {
 });
 
 // ======================================
-// DELETE - EXCLUIR TAREFA
+// DELETE
 // ======================================
 
 app.delete("/api/tasks/:id", async (req, res) => {
@@ -199,9 +207,7 @@ app.delete("/api/tasks/:id", async (req, res) => {
         .maybeSingle();
 
     if (error) {
-        return res.status(500).json({
-            error: error.message
-        });
+        return res.status(500).json({ error: error.message });
     }
 
     if (!data) {
@@ -218,23 +224,25 @@ app.delete("/api/tasks/:id", async (req, res) => {
 // ======================================
 
 app.get("/", (req, res) => {
-
     res.json({
         message: "Task Manager API funcionando!"
     });
-
 });
 
-// Rota inexistente.
-app.use((req, res) => {
+// ======================================
+// ROTA INEXISTENTE
+// ======================================
 
+app.use((req, res) => {
     res.status(404).json({
         error: "Rota não encontrada."
     });
-
 });
 
-// Tratamento de erros.
+// ======================================
+// TRATAMENTO DE ERROS
+// ======================================
+
 app.use((err, req, res, next) => {
 
     console.error(err);
@@ -242,7 +250,6 @@ app.use((err, req, res, next) => {
     res.status(500).json({
         error: "Erro interno do servidor."
     });
-
 });
 
 // Exporta para a Vercel.

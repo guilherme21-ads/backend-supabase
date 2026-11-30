@@ -53,16 +53,24 @@ app.use(express.json());
 // SUPABASE
 // ======================================
 
+// ======================================
+// SUPABASE
+// ======================================
+
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_ANON_KEY;
+const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 
 const supabase = supabaseUrl && supabaseKey
     ? createClient(supabaseUrl, supabaseKey)
     : null;
 
 app.use((req, res, next) => {
-
     if (!supabase) {
+        console.error("Configuração do Supabase ausente:", {
+            urlConfigurada: Boolean(supabaseUrl),
+            chaveConfigurada: Boolean(supabaseKey)
+        });
+
         return res.status(500).json({
             error: "Banco de dados não configurado."
         });

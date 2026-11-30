@@ -1,0 +1,14 @@
+require("dotenv").config();
+
+const app = require("./api/index");
+
+const PORT = process.env.PORT || 3000;
+
+// Inicializa o servidor.
+app.listen(PORT, () => {
+
+    console.log(
+        `Servidor funcionando em http://localhost:${PORT}`
+    );
+
+});

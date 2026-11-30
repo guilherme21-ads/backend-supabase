@@ -1,0 +1,16 @@
+{
+    "name": "task-manager-backend",
+    "version": "1.0.0",
+    "description": "Backend do sistema Task Manager",
+    "main": "api/index.js",
+    "scripts": {
+        "dev": "node server.js",
+        "start": "node server.js"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.57.4",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.7",
+        "express": "^4.21.2"
+    }
+}
